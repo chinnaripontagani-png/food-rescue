@@ -39,7 +39,7 @@ function SignupPage({ navigateTo, userType }) {
       return;
     }
 
-    const { data, error: authError } = await supabase.auth.signUp({
+    const { error: authError } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
       options: {
