@@ -15,34 +15,46 @@ function NGODashboard({ navigateTo }) {
   const [proofForm, setProofForm] = useState({});
 
   useEffect(() => {
-    initUser();
+  const initialize = async () => {
+    await initUser();
+  };
 
-    const channel = supabase
-      .channel('food-alerts')
-      .on('postgres_changes', {
+  initialize();
+
+  const channel = supabase
+    .channel('food-alerts')
+    .on(
+      'postgres_changes',
+      {
         event: 'INSERT',
         schema: 'public',
         table: 'food_listings',
-      }, (payload) => {
+      },
+      (payload) => {
         const newFood = payload.new;
+
         if (Notification.permission === 'granted') {
           new Notification('🍱 New Food Available!', {
             body: `${newFood.food_name} — ${newFood.quantity} at ${newFood.location}`,
             icon: '/favicon.ico',
           });
         }
+
         fetchListings();
-      })
-      .subscribe();
+      }
+    )
+    .subscribe();
 
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
+  if (Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
 
-    return () => supabase.removeChannel(channel);
-  }, []);
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}, [initUser]);
 
-  const initUser = async () => {
+  const initUser = React.useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       setCurrentUserId(user.id);
@@ -50,7 +62,7 @@ function NGODashboard({ navigateTo }) {
       setMyReservedIds(saved);
     }
     await fetchListings();
-  };
+  }, []);
 
   const fetchListings = async () => {
     setFetchLoading(true);

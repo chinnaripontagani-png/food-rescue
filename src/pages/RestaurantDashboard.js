@@ -19,23 +19,27 @@ function RestaurantDashboard({ navigateTo }) {
 
   const update = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
-  useEffect(() => {
-    initUser();
-  }, []);
+ const initUser = React.useCallback(async () => {
+  const { data: { user } } = await supabase.auth.getUser();
 
-  const initUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      setCurrentUserId(user.id);
-      const { data } = await supabase
-        .from('restaurants')
-        .select('name, phone')
-        .eq('email', user.email)
-        .single();
-      if (data) setRestaurantInfo(data);
-      fetchListings(user.id);
-    }
-  };
+  if (user) {
+    setCurrentUserId(user.id);
+
+    const { data } = await supabase
+      .from('restaurants')
+      .select('name, phone')
+      .eq('email', user.email)
+      .single();
+
+    if (data) setRestaurantInfo(data);
+
+    fetchListings(user.id);
+  }
+}, []);
+
+useEffect(() => {
+  initUser();
+}, [initUser]);
 
   const fetchListings = async (userId) => {
     setFetchLoading(true);

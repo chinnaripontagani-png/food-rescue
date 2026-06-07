@@ -15,25 +15,16 @@ function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [blockRedirect, setBlockRedirect] = useState(false);
 
-  useEffect(() => {
-    checkSession();
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session && !blockRedirect) {
-        const currentPage = window.location.href;
-        if (!currentPage.includes('login')) {
-          setPage('home');
-        }
-      }
-    });
-  }, []);
-
   const checkSession = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
     if (session) {
       const userEmail = session.user.email;
-      const savedUserType = localStorage.getItem('userType') || 'restaurant';
+      const savedUserType =
+        localStorage.getItem('userType') || 'restaurant';
+
       setUserType(savedUserType);
 
       const { data: adminData } = await supabase
@@ -69,12 +60,35 @@ function App() {
     setSessionChecked(true);
   };
 
+  useEffect(() => {
+    checkSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session && !blockRedirect) {
+        const currentPage = window.location.href;
+
+        if (!currentPage.includes('login')) {
+          setPage('home');
+        }
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [blockRedirect]);
+
   const navigateTo = async (targetPage, type = '') => {
     if (
       targetPage === 'restaurant-dashboard' ||
       targetPage === 'admin-dashboard'
     ) {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
       if (session) {
         const { data: adminData } = await supabase
           .from('admin_users')
@@ -90,6 +104,7 @@ function App() {
     }
 
     setPage(targetPage);
+
     if (type) {
       setUserType(type);
       localStorage.setItem('userType', type);
@@ -102,26 +117,51 @@ function App() {
 
   if (!sessionChecked) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#0f1117',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#4ade80',
-        fontSize: '20px'
-      }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#0f1117',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#4ade80',
+          fontSize: '20px',
+        }}
+      >
         🍱 Loading Food Rescue...
       </div>
     );
   }
 
-  if (page === 'login') return <LoginPage navigateTo={navigateTo} userType={userType} setRedirectBlock={setRedirectBlock} />;
-  if (page === 'signup') return <SignupPage navigateTo={navigateTo} userType={userType} />;
-  if (page === 'restaurant-dashboard') return <RestaurantDashboard navigateTo={navigateTo} />;
-  if (page === 'ngo-dashboard') return <NGODashboard navigateTo={navigateTo} />;
-  if (page === 'badges') return <BadgePage navigateTo={navigateTo} />;
-  if (page === 'admin-dashboard') return <AdminDashboard navigateTo={navigateTo} />;
+  if (page === 'login')
+    return (
+      <LoginPage
+        navigateTo={navigateTo}
+        userType={userType}
+        setRedirectBlock={setRedirectBlock}
+      />
+    );
+
+  if (page === 'signup')
+    return (
+      <SignupPage
+        navigateTo={navigateTo}
+        userType={userType}
+      />
+    );
+
+  if (page === 'restaurant-dashboard')
+    return <RestaurantDashboard navigateTo={navigateTo} />;
+
+  if (page === 'ngo-dashboard')
+    return <NGODashboard navigateTo={navigateTo} />;
+
+  if (page === 'badges')
+    return <BadgePage navigateTo={navigateTo} />;
+
+  if (page === 'admin-dashboard')
+    return <AdminDashboard navigateTo={navigateTo} />;
+
   return <HomePage navigateTo={navigateTo} />;
 }
 
